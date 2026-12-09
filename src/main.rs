@@ -1,4 +1,5 @@
 mod camera;
+mod clipping;
 mod geometry;
 mod math;
 mod scene;
