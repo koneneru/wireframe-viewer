@@ -1,9 +1,9 @@
-pub mod angle;
-pub mod euler_angles;
-pub mod matrix4;
-pub mod vector2;
-pub mod vector3;
-pub mod vector4;
+mod angle;
+mod euler_angles;
+mod matrix4;
+mod vector2;
+mod vector3;
+mod vector4;
 
 pub use angle::Angle;
 pub use euler_angles::EulerAngles;

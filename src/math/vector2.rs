@@ -1,6 +1,6 @@
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
-use crate::math::Vec3;
+use super::Vec3;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Vec2 {

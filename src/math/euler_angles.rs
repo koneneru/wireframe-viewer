@@ -1,6 +1,6 @@
 use std::ops::{Add, AddAssign, Neg, Sub, SubAssign};
 
-use crate::math::Angle;
+use super::Angle;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct EulerAngles {
