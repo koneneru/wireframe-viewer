@@ -1,5 +1,7 @@
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
+use crate::math::Vec3;
+
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Vec2 {
     x: f32,
@@ -19,6 +21,23 @@ impl Vec2 {
 
     pub const fn y(self) -> f32 {
         self.y
+    }
+
+    /// Extends this vector with an additional component.
+    ///
+    /// The new component is appended as the last coordinate.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let vector = Vec2::new(1.0, 2.0);
+    /// let extended = vector.extend(3.0);
+    ///
+    /// assert_eq!(extended, Vec3::new(1.0, 2.0, 3.0));
+    /// ```
+    #[inline]
+    pub const fn extend(self, z: f32) -> Vec3 {
+        Vec3::new(self.x, self.y, z)
     }
 
     pub const fn new(x: f32, y: f32) -> Self {
@@ -364,6 +383,13 @@ mod tests {
                 tc.name
             );
         }
+    }
+
+    #[test]
+    fn extend_appends_component() {
+        let vec = Vec2::new(1.0, 2.0);
+
+        assert_eq!(vec.extend(3.0), Vec3::new(1.0, 2.0, 3.0))
     }
 
     #[test]

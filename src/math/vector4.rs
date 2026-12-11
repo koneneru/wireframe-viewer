@@ -1,5 +1,7 @@
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
+use crate::math::Vec3;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Vec4 {
     x: f32,
@@ -37,6 +39,23 @@ impl Vec4 {
         self.w
     }
 
+    /// Truncates vector by removing its last component.
+    ///
+    /// The remaining components retain their original order.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let vector = Vec4::new(1.0, 2.0, 3.0, 4.0);
+    /// let truncated = vector.truncate();
+    ///
+    /// assert_eq!(truncated, Vec3::new(1.0, 2.0, 3.0));
+    /// ```
+    #[inline]
+    pub const fn truncate(self) -> Vec3 {
+        Vec3::new(self.x, self.y, self.z)
+    }
+
     pub fn is_finite(self) -> bool {
         self.x.is_finite() && self.y.is_finite() && self.z.is_finite() && self.w.is_finite()
     }
@@ -45,7 +64,7 @@ impl Vec4 {
         self.x * rhs.x + self.y * rhs.y + self.z * rhs.z + self.w * rhs.w
     }
 
-    /// Lineary interpoletes between this vector and `other`.
+    /// Linearly interpoletes between this vector and `other`.
     ///
     /// The interpolation parameter is not clamped, so values outside the range
     /// `[0.0, 1.0]` perform extrapolation.
@@ -283,6 +302,13 @@ mod tests {
                 tc.name
             );
         }
+    }
+
+    #[test]
+    fn truncate_removes_last_component() {
+        let vec = Vec4::new(1.0, 2.0, 3.0, 4.0);
+
+        assert_eq!(vec.truncate(), Vec3::new(1.0, 2.0, 3.0));
     }
 
     #[test]

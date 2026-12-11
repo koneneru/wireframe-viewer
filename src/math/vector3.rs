@@ -1,5 +1,7 @@
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
+use super::{Vec2, Vec4};
+
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Vec3 {
     x: f32,
@@ -29,6 +31,40 @@ impl Vec3 {
 
     pub const fn z(self) -> f32 {
         self.z
+    }
+
+    /// Extends this vector with an additional component.
+    ///
+    /// The new component is appended as the last coordinate
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let vector = Vec3::new(1.0, 2.0, 3.0);
+    /// let extended = vector.extend(4.0);
+    ///
+    /// assert_eq!(extended, Vec4::new(1.0, 2.0, 3.0, 4.0));
+    /// ```
+    #[inline]
+    pub const fn extend(self, w: f32) -> Vec4 {
+        Vec4::new(self.x, self.y, self.z, w)
+    }
+
+    /// Truncates this vector by removing its last component.
+    ///
+    /// The remaining components retain their original order.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// let vector = Vec3::new(1.0, 2.0, 3.0);
+    /// let truncated = vector.truncate();
+    ///
+    /// assert_eq!(truncated, Vec2::new(1.0, 2.0));
+    /// ```
+    #[inline]
+    pub const fn truncate(self) -> Vec2 {
+        Vec2::new(self.x, self.y)
     }
 
     pub fn length_squared(self) -> f32 {
@@ -442,6 +478,20 @@ mod tests {
                 tc.name
             );
         }
+    }
+
+    #[test]
+    fn extend_appends_component() {
+        let vec = Vec3::new(1.0, 2.0, 3.0);
+
+        assert_eq!(vec.extend(4.0), Vec4::new(1.0, 2.0, 3.0, 4.0));
+    }
+
+    #[test]
+    fn truncate_removes_last_component() {
+        let vec = Vec3::new(1.0, 2.0, 3.0);
+
+        assert_eq!(vec.truncate(), Vec2::new(1.0, 2.0));
     }
 
     #[test]
