@@ -1,3 +1,4 @@
+mod application;
 mod camera;
 mod clipping;
 mod geometry;
