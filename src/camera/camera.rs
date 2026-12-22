@@ -79,6 +79,12 @@ impl Camera {
         self.pitch
     }
 
+    /// Returns the current projection configuration.
+    #[inline]
+    pub fn projection(&self) -> Projection {
+        self.projection
+    }
+
     pub fn set_projection(&mut self, projection: Projection) {
         self.projection = projection;
     }
@@ -174,6 +180,37 @@ mod tests {
     use super::*;
 
     const EPSILON: f32 = 1e-6;
+
+    mod projection {
+        use super::*;
+
+        #[test]
+        fn returns_initial_configuration() {
+            let projection =
+                Projection::perspective(Angle::from_degrees(60.0), 16.0 / 9.0, 0.1, 100.0).unwrap();
+
+            let camera =
+                Camera::new(Vec3::ZERO, 5.0, Angle::ZERO, Angle::ZERO, projection).unwrap();
+
+            assert_eq!(camera.projection(), projection);
+        }
+
+        #[test]
+        fn returns_updated_configuration() {
+            let perspective =
+                Projection::perspective(Angle::from_degrees(60.0), 16.0 / 9.0, 0.1, 100.0).unwrap();
+
+            let orthographic =
+                Projection::orthographic(-10.0, 10.0, -5.0, 5.0, 0.1, 100.0).unwrap();
+
+            let mut camera =
+                Camera::new(Vec3::ZERO, 5.0, Angle::ZERO, Angle::ZERO, perspective).unwrap();
+
+            camera.set_projection(orthographic);
+
+            assert_eq!(camera.projection(), orthographic);
+        }
+    }
 
     #[test]
     fn position_from_spherical_coordinates() {
