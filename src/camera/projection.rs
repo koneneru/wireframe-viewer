@@ -1,6 +1,6 @@
 use crate::math::{Angle, Mat4, Vec4};
 
-/// Errors returned when creating a projection configuration.
+/// Errors returned when creating or modifying a projection configuration.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ProjectionError {
     InvalidFieldOfView,
@@ -8,6 +8,7 @@ pub enum ProjectionError {
     InvalidClippingPlanes,
     InvalidOrthographicBounds,
     UnrepresentableMatrix,
+    IncompatibleProjectionKind,
 }
 
 /// Defines the camera projection configuration and stores its matrix.
@@ -118,6 +119,92 @@ impl Projection {
             },
             matrix,
         })
+    }
+
+    /// Returns a perspective projection with the specified field of view.
+    ///
+    /// All other projection parameters are preserved.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProjectionError::IncompatibleProjectionKind`] if this is
+    /// an orthographic projection, or an error from [`Self::perspective`]
+    /// if the resulting configuration is invalid.
+    pub fn with_fov(self, fov: Angle) -> Result<Self, ProjectionError> {
+        match self.kind {
+            ProjectionKind::Perspective {
+                aspect, near, far, ..
+            } => Self::perspective(fov, aspect, near, far),
+
+            ProjectionKind::Orthographic { .. } => Err(ProjectionError::IncompatibleProjectionKind),
+        }
+    }
+
+    /// Returns a perspective projection with the specified aspect ratio.
+    ///
+    /// All other projection parameters are preserved.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProjectionError::IncompatibleProjectionKind`] if this is
+    /// an orthographic projection, or an error from [`Self::perspective`]
+    /// if the resulting configuration is invalid.
+    pub fn with_aspect(self, aspect: f32) -> Result<Self, ProjectionError> {
+        match self.kind {
+            ProjectionKind::Perspective { fov, near, far, .. } => {
+                Self::perspective(fov, aspect, near, far)
+            }
+
+            ProjectionKind::Orthographic { .. } => Err(ProjectionError::IncompatibleProjectionKind),
+        }
+    }
+
+    /// Returns a projection with the specified near and far clipping planes.
+    ///
+    /// The projection kind and all other parameters are preserved.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the resulting projection configuration is invalid.
+    pub fn with_clipping_planes(self, near: f32, far: f32) -> Result<Self, ProjectionError> {
+        match self.kind {
+            ProjectionKind::Perspective { fov, aspect, .. } => {
+                Self::perspective(fov, aspect, near, far)
+            }
+
+            ProjectionKind::Orthographic {
+                left,
+                right,
+                bottom,
+                top,
+                ..
+            } => Self::orthographic(left, right, bottom, top, near, far),
+        }
+    }
+
+    /// Returns an orthographic projection with the specified bounds.
+    ///
+    /// The near and far clipping planes are preserved.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProjectionError::IncompatibleProjectionKind`] if this is
+    /// a perspective projection, or an error from [`Self::orthographic`]
+    /// if the resulting configuration is invalid.
+    pub fn with_bounds(
+        self,
+        left: f32,
+        right: f32,
+        bottom: f32,
+        top: f32,
+    ) -> Result<Self, ProjectionError> {
+        match self.kind {
+            ProjectionKind::Orthographic { near, far, .. } => {
+                Self::orthographic(left, right, bottom, top, near, far)
+            }
+
+            ProjectionKind::Perspective { .. } => Err(ProjectionError::IncompatibleProjectionKind),
+        }
     }
 
     /// Returns perspective parameters, if this is a perspective projection.
@@ -668,6 +755,178 @@ mod tests {
             );
 
             assert_eq!(projection.orthographic_parameters(), None);
+        }
+    }
+
+    mod modifiers {
+        use super::*;
+
+        #[test]
+        fn with_fov_updates_perspective_projection() {
+            let projection = perspective_projection();
+            let fov = Angle::from_degrees(90.0);
+
+            let expected = Projection::perspective(fov, 16.0 / 9.0, 0.1, 100.0).unwrap();
+
+            assert_eq!(projection.with_fov(fov), Ok(expected));
+        }
+
+        #[test]
+        fn with_fov_rejects_invalid_field_of_view() {
+            let projection = perspective_projection();
+
+            assert_eq!(
+                projection.with_fov(Angle::ZERO),
+                Err(ProjectionError::InvalidFieldOfView),
+            );
+        }
+
+        #[test]
+        fn with_fov_rejects_orthographic_projection() {
+            let projection = orthographic_projection();
+
+            assert_eq!(
+                projection.with_fov(Angle::from_degrees(90.0)),
+                Err(ProjectionError::IncompatibleProjectionKind),
+            );
+        }
+
+        #[test]
+        fn with_aspect_updates_perspective_projection() {
+            let projection = perspective_projection();
+            let aspect = 4.0 / 3.0;
+
+            let expected =
+                Projection::perspective(Angle::from_degrees(60.0), aspect, 0.1, 100.0).unwrap();
+
+            assert_eq!(projection.with_aspect(aspect), Ok(expected));
+        }
+
+        #[test]
+        fn with_aspect_rejects_invalid_aspect_ratio() {
+            let projection = perspective_projection();
+
+            assert_eq!(
+                projection.with_aspect(0.0),
+                Err(ProjectionError::InvalidAspectRatio),
+            );
+        }
+
+        #[test]
+        fn with_aspect_rejects_orthographic_projection() {
+            let projection = orthographic_projection();
+
+            assert_eq!(
+                projection.with_aspect(1.0),
+                Err(ProjectionError::IncompatibleProjectionKind),
+            );
+        }
+
+        #[test]
+        fn with_clipping_planes_updates_perspective_projection() {
+            let projection = perspective_projection();
+
+            let expected =
+                Projection::perspective(Angle::from_degrees(60.0), 16.0 / 9.0, 200.0, 1000.0)
+                    .unwrap();
+
+            assert_eq!(projection.with_clipping_planes(200.0, 1000.0), Ok(expected));
+        }
+
+        #[test]
+        fn with_clipping_planes_updates_orthographic_projection() {
+            let projection = orthographic_projection();
+
+            let expected = Projection::orthographic(-10.0, 10.0, -5.0, 5.0, 200.0, 1000.0).unwrap();
+
+            assert_eq!(projection.with_clipping_planes(200.0, 1000.0), Ok(expected));
+        }
+
+        #[test]
+        fn with_clipping_planes_rejects_invalid_perspective_planes() {
+            let projection = perspective_projection();
+
+            assert_eq!(
+                projection.with_clipping_planes(10.0, 1.0),
+                Err(ProjectionError::InvalidClippingPlanes),
+            );
+        }
+
+        #[test]
+        fn with_clipping_planes_rejects_invalid_orthographic_planes() {
+            let projection = orthographic_projection();
+
+            assert_eq!(
+                projection.with_clipping_planes(10.0, 1.0),
+                Err(ProjectionError::InvalidOrthographicBounds),
+            );
+        }
+
+        #[test]
+        fn with_bounds_updates_orthographic_projection() {
+            let projection = orthographic_projection();
+
+            let expected = Projection::orthographic(-20.0, 30.0, -15.0, 25.0, 0.1, 100.0).unwrap();
+
+            assert_eq!(
+                projection.with_bounds(-20.0, 30.0, -15.0, 25.0),
+                Ok(expected)
+            );
+        }
+
+        #[test]
+        fn with_bounds_rejects_invalid_horizontal_bounds() {
+            let projection = orthographic_projection();
+
+            assert_eq!(
+                projection.with_bounds(10.0, -10.0, -5.0, 5.0),
+                Err(ProjectionError::InvalidOrthographicBounds),
+            );
+        }
+
+        #[test]
+        fn with_bounds_rejects_invalid_vertical_bounds() {
+            let projection = orthographic_projection();
+
+            assert_eq!(
+                projection.with_bounds(-10.0, 10.0, 5.0, -5.0),
+                Err(ProjectionError::InvalidOrthographicBounds),
+            );
+        }
+
+        #[test]
+        fn with_bounds_rejects_perspective_projection() {
+            let projection = perspective_projection();
+
+            assert_eq!(
+                projection.with_bounds(-10.0, 10.0, -5.0, 5.0),
+                Err(ProjectionError::IncompatibleProjectionKind),
+            );
+        }
+
+        #[test]
+        fn preserve_original_projection() {
+            let projection = perspective_projection();
+            let original = projection;
+
+            let modified = projection
+                .with_fov(Angle::from_degrees(90.0))
+                .unwrap()
+                .with_aspect(1.0)
+                .unwrap()
+                .with_clipping_planes(1.0, 1000.0)
+                .unwrap();
+
+            assert_eq!(projection, original);
+            assert_ne!(modified, original);
+        }
+
+        fn perspective_projection() -> Projection {
+            Projection::perspective(Angle::from_degrees(60.0), 16.0 / 9.0, 0.1, 100.0).unwrap()
+        }
+
+        fn orthographic_projection() -> Projection {
+            Projection::orthographic(-10.0, 10.0, -5.0, 5.0, 0.1, 100.0).unwrap()
         }
     }
 
